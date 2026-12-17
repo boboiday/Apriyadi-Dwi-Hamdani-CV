@@ -8,7 +8,7 @@ export interface BilingualText {
 }
 
 export interface CVMetric {
-  value: string;
+  value: BilingualText;
   label: BilingualText;
 }
 

@@ -24,28 +24,28 @@ export const DEFAULT_CV_DATA: CVData = {
   },
   metrics: [
     {
-      value: '7+ Thn',
+      value: { id: '7+ Thn', en: '7+ Years' },
       label: {
         id: 'Rekam Jejak General Affairs, HRGA & Keuangan (2019–Sekarang)',
         en: 'General Affairs, HRGA & Operations Track Record (2019–Present)',
       },
     },
     {
-      value: '4 Cabang',
+      value: { id: '4 Cabang', en: '4 Branches' },
       label: {
         id: 'Operasional Multi-Cabang Indomobil Group (Sidoarjo & Surabaya)',
         en: 'Multi-Branch Indomobil Group Coverage (Sidoarjo & Surabaya)',
       },
     },
     {
-      value: '2 Wilayah',
+      value: { id: '2 Wilayah', en: '2 Regions' },
       label: {
         id: 'Pengalaman Site Jawa Timur & Kalimantan Timur / Barat',
         en: 'Regional Site Operations Across East Java & Kalimantan',
       },
     },
     {
-      value: '4 Sertifikasi',
+      value: { id: '4 Sertifikasi', en: '4 Certifications' },
       label: {
         id: 'Kredensial Profesional HR, Rekrutmen & Administrasi (2025)',
         en: 'Professional HR, Recruitment & Admin Credentials (2025)',
@@ -61,7 +61,7 @@ export const DEFAULT_CV_DATA: CVData = {
         en: 'HRGA Officer — Multi-Branch (Sidoarjo & Surabaya)',
       },
       company:
-        'Indomobil Group — AION Sidoarjo | AION–Nissan Jemursari | Jeep, Citroën & Leapmotor A.Yani | Maxus Basuki Rahmat',
+        'Indomobil Group — AION Sidoarjo | AION–Nissan Jemursari | Jeep, Citroën & Leapmotor A.Yani | Maxus Basuki Rahmat, Surabaya',
       employmentType: {
         id: 'Penuh Waktu',
         en: 'Full-Time',
@@ -70,14 +70,14 @@ export const DEFAULT_CV_DATA: CVData = {
       period: 'Jan 2026 – Present',
       highlights: {
         id: [
-          'Ekspansi Cakupan Multi-Cabang (Okt 2026 – Sekarang): Dipercaya mengawasi operasional HRGA dan fasilitas di 3 cabang dealer tambahan di Surabaya (AION–Nissan Jemursari, Jeep, Citroën & Leapmotor A.Yani, dan Maxus Basuki Rahmat) sambil tetap memegang pengelolaan penuh AION Sidoarjo.',
+          'Ekspansi Cakupan Multi-Cabang (Okt 2026 – Sekarang): Dipercaya mengawasi operasional HRGA dan fasilitas di 3 cabang dealer tambahan di Surabaya (AION–Nissan Jemursari, Jeep, Citroën & Leapmotor A.Yani, dan Maxus Basuki Rahmat, Surabaya) sambil tetap memegang pengelolaan penuh AION Sidoarjo.',
           'Berperan kunci dalam pendirian dan persiapan cabang dealer baru AION Sidoarjo (sejak Jan 2026) mulai dari tahap persiapan awal hingga kesiapan operasional penuh.',
           'Mengelola dan mengoordinasikan perizinan usaha awal serta administrasi regulasi lintas cabang, termasuk pendaftaran NIB (Nomor Induk Berusaha) dan izin pendukung bersama departemen internal maupun instansi pemerintah.',
           'Mengawasi operasional General Affairs multi-lokasi, infrastruktur fasilitas, pengadaan peralatan, koordinasi vendor, serta pemeliharaan berkelanjutan di keempat cabang.',
           'Menyusun proposal proyek, pertimbangan biaya, dan dokumen pendukung untuk perbaikan infrastruktur sekaligus memantau eksekusi agar selesai tepat waktu, aman, dan patuh regulasi.',
         ],
         en: [
-          'Multi-Branch Scope Expansion (Oct 2026 – Present): Entrusted to oversee HRGA and facility operations across 3 additional dealer branches in Surabaya (AION–Nissan Jemursari, Jeep, Citroën & Leapmotor A.Yani, and Maxus Basuki Rahmat) while continuing full management of AION Sidoarjo.',
+          'Multi-Branch Scope Expansion (Oct 2026 – Present): Entrusted to oversee HRGA and facility operations across 3 additional dealer branches in Surabaya (AION–Nissan Jemursari, Jeep, Citroën & Leapmotor A.Yani, and Maxus Basuki Rahmat, Surabaya) while continuing full management of AION Sidoarjo.',
           'Played a key role in establishing and preparing the new AION Sidoarjo dealer branch (since Jan 2026) from initial preparation through full operational readiness.',
           'Manage and coordinate initial business licensing and regulatory administration across branches, including NIB (Business Identification Number) registration and supporting permits with internal departments and government institutions.',
           'Oversee multi-site General Affairs operations, facility infrastructure, equipment procurement, vendor coordination, and ongoing maintenance across all four branches.',
@@ -172,22 +172,24 @@ export const DEFAULT_CV_DATA: CVData = {
       id: 'exp-5',
       track: 'both',
       role: {
-        id: 'Freelance HR-GA',
-        en: 'Freelance HR-GA',
+        id: 'Freelance HR-GA (Berbasis Proyek)',
+        en: 'Freelance HR-GA (Project-Based)',
       },
       company: 'PT Variza Mitra Abadi',
       employmentType: {
-        id: 'Paruh Waktu / Proyek',
-        en: 'Freelance',
+        id: 'Paruh Waktu / Proyek — bersamaan dengan pekerjaan utama',
+        en: 'Part-Time / Project-Based — concurrent with primary role',
       },
       location: 'Indonesia',
       period: 'Sep 2020 – Dec 2024',
       highlights: {
         id: [
+          'Memberikan dukungan HR-GA berbasis proyek secara paruh waktu, bersamaan dengan peran utama penuh waktu di PT Wahyu Putra Mandiri Perkasa.',
           'Mengelola rekrutmen end-to-end serta menyiapkan kebutuhan penempatan karyawan, termasuk alokasi APD (PPE) dan transportasi lokasi.',
           'Memelihara berkas kepegawaian, kontrak kerja, dan laporan keuangan operasional HR/GA sekaligus mengoordinasikan vendor kebersihan, keamanan, dan transportasi.',
         ],
         en: [
+          'Provided part-time, project-based HR-GA support concurrently with the primary full-time role at PT Wahyu Putra Mandiri Perkasa.',
           'Managed end-to-end recruitment and prepared employee deployment requirements, including PPE allocation and site transportation.',
           'Maintained personnel files, employment contracts, and HR/GA operational finance reports while coordinating cleaning, security, and transport vendors.',
         ],
@@ -208,8 +210,8 @@ export const DEFAULT_CV_DATA: CVData = {
         en: 'HRGA Officer — Multi-Branch',
       },
       summary: {
-        id: 'Pengelolaan terpadu kesiapan cabang dealer otomotif di empat titik strategis Jawa Timur: AION Sidoarjo, AION–Nissan Jemursari, Jeep/Citroën/Leapmotor A.Yani, dan Maxus Basuki Rahmat.',
-        en: 'Unified HRGA and facility governance across four automotive dealership sites in East Java: AION Sidoarjo, AION–Nissan Jemursari, Jeep/Citroën/Leapmotor A.Yani, and Maxus Basuki Rahmat.',
+        id: 'Pengelolaan terpadu kesiapan cabang dealer otomotif di empat titik strategis Jawa Timur: AION Sidoarjo, AION–Nissan Jemursari, Jeep/Citroën/Leapmotor A.Yani, dan Maxus Basuki Rahmat, Surabaya.',
+        en: 'Unified HRGA and facility governance across four automotive dealership sites in East Java: AION Sidoarjo, AION–Nissan Jemursari, Jeep/Citroën/Leapmotor A.Yani, and Maxus Basuki Rahmat, Surabaya.',
       },
       impact: {
         id: 'Menjaga kesiapan fasilitas, perizinan NIB lintas cabang, dan koordinasi vendor tetap selaras di 4 dealer sekaligus.',
@@ -219,7 +221,7 @@ export const DEFAULT_CV_DATA: CVData = {
         'AION Sidoarjo',
         'AION–Nissan Jemursari',
         'Jeep · Citroën · Leapmotor A.Yani',
-        'Maxus Basuki Rahmat',
+        'Maxus Basuki Rahmat, Surabaya',
       ],
     },
     {

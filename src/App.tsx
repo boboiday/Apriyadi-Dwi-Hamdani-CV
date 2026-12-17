@@ -379,11 +379,11 @@ export default function App() {
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 print:gap-3">
               {cv.metrics.map((metric, idx) => (
                 <div
-                  key={metric.value + idx}
+                  key={metric.value.en + idx}
                   className="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#F9F9F9] p-4 sm:p-6 print:rounded-none print:border-neutral-300 print:bg-white print:p-3"
                 >
                   <div className="min-w-0 font-sans text-[clamp(1rem,4.6vw,2.25rem)] font-semibold leading-tight tracking-tight text-[#0C0407] tabular-nums break-words print:text-lg">
-                    {metric.value}
+                    {metric.value[locale]}
                   </div>
                   <p className="mt-2.5 text-xs leading-relaxed text-[#4C4C4C] sm:mt-3">
                     {metric.label[locale]}
