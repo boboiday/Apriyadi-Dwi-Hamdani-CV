@@ -64,7 +64,7 @@ function setupState(env) {
     passwordConfigured: Boolean(env.JOB_PASSWORD),
     sessionSecretConfigured: Boolean(env.JOB_SESSION_SECRET || env.JOB_PASSWORD),
     apiTokenConfigured: Boolean(env.JOB_API_TOKEN),
-    githubActionsTokenConfigured: Boolean(env.GITHUB_ACTIONS_TOKEN),
+    githubActionsTokenConfigured: Boolean(env.GITHUB_ACTIONS_TOKEN || env.GITHUB_ACTION_TOKEN),
     dbConfigured: Boolean(env.DB),
   };
 }
@@ -529,7 +529,8 @@ async function markApplicationSent(env, application, channel, messageId) {
 }
 
 async function handleRefresh(env, kind, body) {
-  if (!env.GITHUB_ACTIONS_TOKEN) {
+  const githubToken = env.GITHUB_ACTIONS_TOKEN || env.GITHUB_ACTION_TOKEN;
+  if (!githubToken) {
     return json({
       ok: false,
       error: 'setup_needed',
@@ -560,7 +561,7 @@ async function handleRefresh(env, kind, body) {
     githubResponse = await fetch(GITHUB_DISPATCH_URL, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${env.GITHUB_ACTIONS_TOKEN}`,
+        authorization: `Bearer ${githubToken}`,
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
         'user-agent': 'lowongan-hrga-job-refresh',
