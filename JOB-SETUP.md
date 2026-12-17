@@ -226,6 +226,44 @@ verifikasi detail, gaji, dan alamat perusahaan di sumber asli sebelum
 melamar. Bila suatu situs memblokir, run tetap mengimpor hasil situs lain
 dan error-nya terlihat di log Actions.
 
+## 9. Tombol Refresh manual di /job
+
+Setelah login, header /job punya tombol **Refresh lowongan**. Tombol itu
+memanggil `POST /api/job/refresh` di Worker, lalu Worker memicu workflow
+GitHub Actions **Refresh lowongan HRGA** (`job-refresh.yml`, branch `main`)
+lewat GitHub API. Lowongan baru biasanya masuk sekitar 1 menit dan daftar
+di /job dimuat ulang otomatis. Ada cooldown 10 menit antar-trigger manual
+supaya workflow tidak jalan bertumpuk; bila masih cooldown, UI menampilkan
+sisa waktunya.
+
+Supaya tombol aktif, Worker butuh satu secret tambahan,
+`GITHUB_ACTIONS_TOKEN`. Buat tokennya sekecil mungkin:
+
+1. Di GitHub, buka **Settings → Developer settings → Personal access
+   tokens → Fine-grained tokens → Generate new token**.
+2. Beri nama yang jelas, mis. `lowongan-hrga-refresh`, dan atur masa
+   berlaku sesuai kenyamanan (token kedaluwarsa = tombol Refresh berhenti
+   sampai token diganti).
+3. **Repository access:** pilih **Only select repositories**, lalu pilih
+   hanya repo `Apriyadi-Dwi-Hamdani-CV`.
+4. **Repository permissions:** set **Actions** ke **Read and write**.
+   Permission lain biarkan **No access** (Metadata: Read-only biasanya
+   terpilih otomatis oleh GitHub dan tidak bisa dimatikan).
+5. Generate token, lalu langsung pasang sebagai secret Worker Cloudflare:
+   dashboard Workers & Pages → `apriyadi` → Settings → Variables and
+   Secrets → secret `GITHUB_ACTIONS_TOKEN`
+   (atau `npx wrangler secret put GITHUB_ACTIONS_TOKEN`).
+6. Tes: login ke `/job`, klik **Refresh lowongan**. Berhasil bila muncul
+   pesan “Refresh jalan, lowongan baru masuk sekitar 1 menit” dan run baru
+   terlihat di tab **Actions** repo GitHub. Bila muncul pesan secret belum
+   dipasang, ulangi langkah 5; bila GitHub menolak, cek permission Actions
+   dan masa berlaku token.
+
+Token ini hanya untuk memicu workflow. **Jangan kirim token ke chat,
+jangan tempel ke repo/dokumen, dan jangan pakai token yang sama dengan
+`JOB_API_TOKEN` atau `JOB_PASSWORD`.** Bila token pernah terekspos,
+revoke di GitHub lalu buat dan pasang yang baru.
+
 ## Keamanan & batasan
 
 - Cookie sesi: `HttpOnly; Secure; SameSite=Lax`, bertanda tangan HMAC,

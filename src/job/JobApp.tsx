@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark, Briefcase, Building2, Check, ChevronDown, Download, ExternalLink,
   FileText, Import, LayoutDashboard, Loader2, Lock, LogOut, MapPin, Plus,
-  Search, Send, Sparkles, Trash2, UserRound, Wallet,
+  RefreshCw, Search, Send, Sparkles, Trash2, UserRound, Wallet,
 } from 'lucide-react';
 
 type Job = {
@@ -91,6 +91,7 @@ type Setup = {
   passwordConfigured: boolean;
   sessionSecretConfigured: boolean;
   apiTokenConfigured: boolean;
+  githubActionsTokenConfigured?: boolean;
   dbConfigured: boolean;
 };
 
@@ -227,6 +228,8 @@ export default function JobApp() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshTimer = useRef<number | null>(null);
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
   const [query, setQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('semua');
@@ -262,6 +265,7 @@ export default function JobApp() {
     window.addEventListener('beforeinstallprompt', onInstall);
     return () => {
       window.removeEventListener('beforeinstallprompt', onInstall);
+      if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
       meta.remove();
     };
   }, []);
@@ -317,6 +321,26 @@ export default function JobApp() {
       setAuthenticated(false);
       setState(null);
     });
+  }
+
+  async function triggerRefresh() {
+    setRefreshing(true);
+    setError('');
+    setNotice('');
+    try {
+      await api('/api/job/refresh', { method: 'POST', body: '{}' });
+      setNotice('Refresh jalan, lowongan baru masuk sekitar 1 menit. Daftar akan dimuat ulang otomatis.');
+      if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
+      refreshTimer.current = window.setTimeout(() => {
+        refresh()
+          .then(() => setNotice('Daftar lowongan sudah dimuat ulang setelah refresh.'))
+          .catch((err) => setError(err instanceof Error ? err.message : 'Gagal memuat ulang daftar lowongan.'));
+      }, 75000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Refresh gagal dijalankan.');
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   async function install() {
@@ -583,8 +607,8 @@ export default function JobApp() {
   return (
     <main className="min-h-screen bg-[#f6f7f9] text-[#17202a]">
       <header className="sticky top-0 z-20 bg-[#0f2a43] text-white shadow">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
             <img src="/icons/job-192.png" alt="" className="h-10 w-10 rounded-xl" />
             <div>
               <h1 className="font-bold leading-tight">Lowongan HRGA</h1>
@@ -593,7 +617,16 @@ export default function JobApp() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={triggerRefresh}
+              disabled={refreshing}
+              aria-label="Refresh lowongan"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Menjalankan…' : 'Refresh lowongan'}
+            </button>
             {installPrompt && (
               <button onClick={install} className="inline-flex items-center gap-1 rounded-xl bg-orange-500 px-3 py-2 text-sm font-semibold">
                 <Download className="h-4 w-4" /> Install

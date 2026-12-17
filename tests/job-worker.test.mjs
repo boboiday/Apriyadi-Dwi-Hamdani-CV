@@ -62,6 +62,11 @@ class FakeStatement {
     if (sql.startsWith('SELECT * FROM import_queue WHERE id')) {
       return db.queue.find((item) => item.id === args[0]) || null;
     }
+    if (sql.startsWith("SELECT * FROM import_queue WHERE kind = 'refresh'")) {
+      return [...db.queue]
+        .filter((item) => item.kind === 'refresh')
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || b.id - a.id)[0] || null;
+    }
     return null;
   }
 
@@ -130,9 +135,13 @@ class FakeStatement {
       return { meta: { last_row_id: row.id } };
     }
     if (sql.startsWith('INSERT INTO import_queue')) {
+      const hasResultNote = args.length === 6;
       const row = {
         id: db.nextQueueId++, kind: args[0], url: args[1], note: args[2],
-        status: 'pending', result_note: null, created_at: args[3], updated_at: args[4],
+        status: 'pending',
+        result_note: hasResultNote ? args[3] : null,
+        created_at: hasResultNote ? args[4] : args[3],
+        updated_at: hasResultNote ? args[5] : args[4],
       };
       db.queue.push(row);
       return { meta: { last_row_id: row.id } };
@@ -339,6 +348,76 @@ test('draft harus disetujui, mark-sent idempotent dan anti-duplikat', async () =
   const again = await worker.fetch(request('/api/job/applications/1/mark-sent', tokenInit({})), env);
   assert.equal(again.status, 200);
   assert.equal((await again.json()).alreadySent, true);
+});
+
+test('refresh manual: auth, secret belum ada, sukses mock GitHub, cooldown', async () => {
+  const env = envWithDb();
+
+  const unauthorized = await worker.fetch(request('/api/job/refresh', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-job-client': '1' },
+    body: '{}',
+  }), env);
+  assert.equal(unauthorized.status, 401);
+
+  const login = await worker.fetch(request('/api/job/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: PASSWORD }),
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+  const sessionInit = (body = {}) => ({
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json', 'x-job-client': '1' },
+    body: JSON.stringify(body),
+  });
+
+  const noSecret = await worker.fetch(request('/api/job/refresh', sessionInit()), env);
+  assert.equal(noSecret.status, 503);
+  const noSecretBody = await noSecret.json();
+  assert.equal(noSecretBody.error, 'setup_needed');
+  assert.match(noSecretBody.message, /GITHUB_ACTIONS_TOKEN/);
+
+  env.GITHUB_ACTIONS_TOKEN = 'test-github-token-only';
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Response(null, { status: 204 });
+  };
+  try {
+    const ok = await worker.fetch(request('/api/job/refresh', sessionInit()), env);
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).queued, true);
+    assert.equal(calls.length, 1);
+    assert.equal(
+      calls[0].url,
+      'https://api.github.com/repos/boboiday/Apriyadi-Dwi-Hamdani-CV/actions/workflows/job-refresh.yml/dispatches',
+    );
+    assert.equal(calls[0].init.method, 'POST');
+    assert.equal(calls[0].init.headers.authorization, 'Bearer test-github-token-only');
+    assert.equal(calls[0].init.headers.accept, 'application/vnd.github+json');
+    assert.equal(calls[0].init.headers['x-github-api-version'], '2022-11-28');
+    assert.deepEqual(JSON.parse(calls[0].init.body), { ref: 'main' });
+    assert.equal(env.DB.queue.filter((item) => item.kind === 'refresh').length, 1);
+
+    const cooldown = await worker.fetch(request('/api/job/refresh', sessionInit()), env);
+    assert.equal(cooldown.status, 429);
+    const cooldownBody = await cooldown.json();
+    assert.equal(cooldownBody.error, 'refresh_cooldown');
+    assert.ok(cooldownBody.retryAfterSeconds > 0);
+    assert.equal(calls.length, 1);
+
+    const forced = await worker.fetch(
+      request('/api/job/refresh', sessionInit({ force: true })),
+      env,
+    );
+    assert.equal(forced.status, 200);
+    assert.equal(calls.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('/job shell noindex + manifest, CV publik diteruskan ke assets', async () => {

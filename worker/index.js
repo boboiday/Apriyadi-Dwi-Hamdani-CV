@@ -14,6 +14,8 @@ const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 const DAILY_LIMIT = 5;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 10;
+const REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
+const GITHUB_DISPATCH_URL = 'https://api.github.com/repos/boboiday/Apriyadi-Dwi-Hamdani-CV/actions/workflows/job-refresh.yml/dispatches';
 const loginAttempts = new Map();
 
 const JOB_FIELDS = [
@@ -62,6 +64,7 @@ function setupState(env) {
     passwordConfigured: Boolean(env.JOB_PASSWORD),
     sessionSecretConfigured: Boolean(env.JOB_SESSION_SECRET || env.JOB_PASSWORD),
     apiTokenConfigured: Boolean(env.JOB_API_TOKEN),
+    githubActionsTokenConfigured: Boolean(env.GITHUB_ACTIONS_TOKEN),
     dbConfigured: Boolean(env.DB),
   };
 }
@@ -525,6 +528,84 @@ async function markApplicationSent(env, application, channel, messageId) {
   return { ok: true, application: applicationRowToApi(updated) };
 }
 
+async function handleRefresh(env, kind, body) {
+  if (!env.GITHUB_ACTIONS_TOKEN) {
+    return json({
+      ok: false,
+      error: 'setup_needed',
+      message: 'Tombol Refresh belum aktif: secret GITHUB_ACTIONS_TOKEN belum dipasang di Cloudflare Worker. Ikuti langkah di JOB-SETUP.md.',
+      setup: setupState(env),
+    }, 503);
+  }
+
+  const last = await env.DB.prepare(
+    "SELECT * FROM import_queue WHERE kind = 'refresh' ORDER BY created_at DESC, id DESC LIMIT 1",
+  ).first();
+  const lastAt = last?.created_at ? Date.parse(last.created_at) : NaN;
+  const elapsed = Date.now() - lastAt;
+  const force = kind === 'session' && body?.force === true;
+  if (Number.isFinite(elapsed) && elapsed >= 0 && elapsed < REFRESH_COOLDOWN_MS && !force) {
+    const retryAfterSeconds = Math.ceil((REFRESH_COOLDOWN_MS - elapsed) / 1000);
+    const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+    return json({
+      ok: false,
+      error: 'refresh_cooldown',
+      message: `Refresh baru saja jalan. Coba lagi dalam ${minutes} menit.`,
+      retryAfterSeconds,
+    }, 429, { 'retry-after': String(retryAfterSeconds) });
+  }
+
+  let githubResponse;
+  try {
+    githubResponse = await fetch(GITHUB_DISPATCH_URL, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.GITHUB_ACTIONS_TOKEN}`,
+        accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28',
+        'user-agent': 'lowongan-hrga-job-refresh',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    });
+  } catch {
+    return errorJson(502, 'github_unreachable', 'Gagal menghubungi GitHub untuk menjalankan refresh. Coba lagi nanti.');
+  }
+
+  if (githubResponse.status !== 204) {
+    let detail = '';
+    try {
+      const data = await githubResponse.json();
+      detail = cleanString(data?.message, 200) || '';
+    } catch {
+      detail = '';
+    }
+    return json({
+      ok: false,
+      error: 'github_dispatch_failed',
+      message: detail
+        ? `GitHub menolak refresh (${githubResponse.status}): ${detail}`
+        : `GitHub menolak refresh (${githubResponse.status}). Cek token dan permission Actions di JOB-SETUP.md.`,
+      githubStatus: githubResponse.status,
+    }, 502);
+  }
+
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO import_queue (kind, url, note, status, result_note, created_at, updated_at)
+     VALUES (?, ?, ?, 'pending', ?, ?, ?)`,
+  ).bind(
+    'refresh',
+    'https://github.com/boboiday/Apriyadi-Dwi-Hamdani-CV/actions/workflows/job-refresh.yml',
+    `Refresh manual dipicu dari /job (${kind === 'session' ? 'login' : 'token otomasi'}).`,
+    'Workflow Refresh lowongan HRGA terpicu.',
+    now,
+    now,
+  ).run();
+
+  return json({ ok: true, queued: true, triggeredAt: now });
+}
+
 // ---------- API router ----------
 
 async function handleApi(request, env, url) {
@@ -580,6 +661,10 @@ async function handleApi(request, env, url) {
   try {
     if (path === '/api/job/state' && method === 'GET') {
       return json({ ok: true, ...(await getState(env)) });
+    }
+
+    if (path === '/api/job/refresh' && method === 'POST') {
+      return handleRefresh(env, kind, await readJson(request) || {});
     }
 
     if (path === '/api/job/profile' && method === 'PUT') {
