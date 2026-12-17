@@ -1,6 +1,8 @@
 {
   "name": "apriyadi",
   "compatibility_date": "2026-12-01",
+  // Secret dashboard (JOB_*, GITHUB_ACTION_TOKEN) dipertahankan tiap deploy.
+  "keep_vars": true,
   // Worker entry: melayani API private /api/job/* dan shell PWA /job.
   // Semua request lain diteruskan ke static assets (halaman CV publik).
   "main": "worker/index.js",
