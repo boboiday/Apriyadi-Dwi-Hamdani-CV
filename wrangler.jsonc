@@ -1,8 +1,27 @@
 {
   "name": "apriyadi",
   "compatibility_date": "2026-12-01",
+  // Worker entry: melayani API private /api/job/* dan shell PWA /job.
+  // Semua request lain diteruskan ke static assets (halaman CV publik).
+  "main": "worker/index.js",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // API dan shell /job harus lewat Worker dulu; aset CV tetap statis.
+    "run_worker_first": ["/api/job/*", "/job", "/job/*"]
   }
+  // D1 untuk data /job. SENGAJA belum diaktifkan: database_id placeholder
+  // yang tidak valid bisa membuat deploy gagal, termasuk halaman CV publik.
+  // Setelah database dibuat (lihat JOB-SETUP.md), hapus komentar blok ini
+  // dan isi database_id asli:
+  //
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "apriyadi-job",
+  //     "database_id": "GANTI_DENGAN_DATABASE_ID_ASLI",
+  //     "migrations_dir": "migrations"
+  //   }
+  // ]
 }
