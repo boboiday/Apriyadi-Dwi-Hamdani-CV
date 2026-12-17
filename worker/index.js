@@ -201,8 +201,20 @@ export function normalizeUrl(value) {
   }
 }
 
+export function normalizeLocation(value) {
+  const text = normalizeText(value);
+  // Boards format the same city differently ("Surabaya" vs
+  // "Surabaya, East Java, Indonesia"); dedupe on the city alone.
+  if (/\bsurabaya\b/.test(text)) return 'surabaya';
+  if (/\bsidoarjo\b/.test(text)) return 'sidoarjo';
+  return text
+    .replace(/\b(kota|kabupaten|east java|jawa timur|indonesia)\b/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
 export function dedupeKey(job) {
-  return [job.company, job.title, job.location].map(normalizeText).join('|');
+  return [normalizeText(job.company), normalizeText(job.title), normalizeLocation(job.location)].join('|');
 }
 
 function cleanString(value, max = 2000) {
@@ -385,7 +397,16 @@ async function findDuplicateJob(env, job, excludeId = null) {
   const rows = await env.DB.prepare(
     'SELECT * FROM jobs WHERE dedupe_key = ? OR (? IS NOT NULL AND dedupe_url = ?)',
   ).bind(key, urlKey, urlKey).all();
-  return (rows.results || []).find((row) => row.id !== excludeId) || null;
+  const direct = (rows.results || []).find((row) => row.id !== excludeId);
+  if (direct) return direct;
+  // Rows seeded before location normalization carry old dedupe keys;
+  // compare recomputed keys so board-specific location formats still dedupe.
+  const candidates = await env.DB.prepare(
+    'SELECT * FROM jobs WHERE lower(company) = lower(?)',
+  ).bind(job.company).all();
+  return (candidates.results || []).find(
+    (row) => row.id !== excludeId && dedupeKey(row) === key,
+  ) || null;
 }
 
 function jobBindValues(job) {
