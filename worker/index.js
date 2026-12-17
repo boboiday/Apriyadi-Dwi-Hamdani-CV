@@ -818,8 +818,10 @@ async function serveJobShell(request, env, url) {
     return Response.redirect(new URL('/job/', url), 302);
   }
   if (!env.ASSETS) return new Response('Assets binding belum tersedia.', { status: 503 });
-  const assetUrl = new URL('/index.html', url);
-  const assetResponse = await env.ASSETS.fetch(new Request(assetUrl, request));
+  // Fetch '/' rather than '/index.html': Workers Assets html_handling
+  // redirects /index.html to /, which would bounce /job to the CV homepage.
+  const assetUrl = new URL('/', url);
+  const assetResponse = await env.ASSETS.fetch(new Request(assetUrl, { headers: { accept: 'text/html' } }));
   if (!assetResponse.ok) return assetResponse;
   let html = await assetResponse.text();
   html = html
