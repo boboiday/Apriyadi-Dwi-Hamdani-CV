@@ -62,6 +62,10 @@ export interface CertificationItem {
   title: string;
   issuer: string;
   year: string;
+  credentialId?: string;
+  instructor?: string;
+  imageUrl?: string;
+  pdfUrl?: string;
   competencies: BilingualText;
 }
 
