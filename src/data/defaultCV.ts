@@ -4,8 +4,8 @@ export const DEFAULT_CV_DATA: CVData = {
   fullName: 'Apriyadi Dwi Hamdani',
   initials: 'ADH',
   headline: {
-    id: 'General Affairs & HRGA Officer | Operasional Cabang & Manajemen Fasilitas',
-    en: 'General Affairs & HRGA Officer | Branch Operations & Facility Management',
+    id: 'Profesional Human Resources & General Affairs',
+    en: 'Professional Human Resources & General Affairs',
   },
   availability: {
     id: 'Sidoarjo & Surabaya, Jawa Timur',

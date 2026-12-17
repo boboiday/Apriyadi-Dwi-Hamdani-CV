@@ -219,12 +219,12 @@ export default function App() {
                 {isId ? (
                   <>
                     Halo, saya {cv.fullName.split(' ')[0]}
-                    <span className="mt-1 block text-[#4C4C4C]">Human Resource &amp; General Affair</span>
+                    <span className="mt-1 block text-[#4C4C4C]">Profesional Human Resources &amp; General Affairs</span>
                   </>
                 ) : (
                   <>
                     Hey, I&apos;m {cv.fullName.split(' ')[0]}
-                    <span className="mt-1 block text-[#4C4C4C]">Human Resource &amp; General Affair</span>
+                    <span className="mt-1 block text-[#4C4C4C]">Professional Human Resources &amp; General Affairs</span>
                   </>
                 )}
               </h1>
