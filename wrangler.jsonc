@@ -3,6 +3,9 @@
   "compatibility_date": "2026-12-01",
   // Secret dashboard (JOB_*, GITHUB_ACTION_TOKEN) dipertahankan tiap deploy.
   "keep_vars": true,
+  // 00:02 UTC = 07:02 WIB: Worker memicu workflow JobSpy tepat waktu
+  // (jadwal GitHub sendiri telat ±4,5 jam tiga hari berturut-turut).
+  "triggers": { "crons": ["2 0 * * *"] },
   // Worker entry: melayani API private /api/job/* dan shell PWA /job.
   // Semua request lain diteruskan ke static assets (halaman CV publik).
   "main": "worker/index.js",

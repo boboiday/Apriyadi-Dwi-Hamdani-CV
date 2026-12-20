@@ -544,7 +544,7 @@ async function handleRefresh(env, kind, body) {
   ).first();
   const lastAt = last?.created_at ? Date.parse(last.created_at) : NaN;
   const elapsed = Date.now() - lastAt;
-  const force = kind === 'session' && body?.force === true;
+  const force = (kind === 'session' && body?.force === true) || kind === 'scheduled';
   if (Number.isFinite(elapsed) && elapsed >= 0 && elapsed < REFRESH_COOLDOWN_MS && !force) {
     const retryAfterSeconds = Math.ceil((REFRESH_COOLDOWN_MS - elapsed) / 1000);
     const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
@@ -959,6 +959,12 @@ async function serveJobShell(request, env, url) {
 }
 
 export default {
+  // Cloudflare Cron Trigger 00:02 UTC = 07:02 WIB: GitHub's own schedule
+  // ran ~4.5 hours late three days in a row, so the Worker dispatches the
+  // workflow itself with the same token as the Refresh button.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(handleRefresh(env, 'scheduled', { force: true }));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/job/') || url.pathname === '/api/job') {

@@ -1,9 +1,8 @@
 name: Refresh lowongan HRGA
 
 on:
-  schedule:
-    # 00:02 UTC = 07:02 WIB (Asia/Jakarta)
-    - cron: "2 0 * * *"
+  # Jadwal harian dipicu Cloudflare Cron Trigger 07:02 WIB lewat
+  # workflow_dispatch (jadwal GitHub sendiri telat ±4,5 jam).
   workflow_dispatch:
 
 permissions:
