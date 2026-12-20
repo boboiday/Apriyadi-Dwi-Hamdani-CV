@@ -98,7 +98,8 @@ const MetricCard: React.FC<{
   onClick: () => void;
 }> = ({ metric, index, locale, cursorLabel, actionHint, onClick }) => {
   const cardRef = useRef<HTMLButtonElement | null>(null);
-  const parsed = parseMetricValue(metric.value);
+  const localizedValue = metric.value[locale];
+  const parsed = parseMetricValue(localizedValue);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const isLocked = isHovered || isFocused;
@@ -145,7 +146,7 @@ const MetricCard: React.FC<{
       onPointerLeave={handleLeave}
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
-      aria-label={`${metric.value} — ${metric.label[locale]}. ${actionHint}`}
+      aria-label={`${localizedValue} — ${metric.label[locale]}. ${actionHint}`}
       className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#F9F9F9] p-4 text-left transition-[transform,background-color,border-color,box-shadow,color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform hover:border-[#0C0407] hover:bg-[#0C0407] hover:text-white hover:shadow-[0_18px_38px_rgba(12,4,7,0.16)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407] sm:p-6 print:transform-none print:rounded-none print:border-neutral-300 print:bg-white print:p-3 print:text-[#0C0407] print:shadow-none"
       style={{
         transform: 'perspective(700px) rotateX(0deg) rotateY(0deg) translateY(0px)',
@@ -176,7 +177,7 @@ const MetricCard: React.FC<{
             <span>{parsed.suffix}</span>
           </span>
         ) : (
-          metric.value
+          localizedValue
         )}
       </div>
 
@@ -224,7 +225,7 @@ export const InteractiveMetrics: React.FC<InteractiveMetricsProps> = ({
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 print:gap-3">
       {metrics.map((metric, idx) => (
         <MetricCard
-          key={metric.value + idx}
+          key={`${metric.value.en}-${idx}`}
           metric={metric}
           index={idx}
           locale={locale}
