@@ -30,6 +30,8 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
   const textRef = useRef<SVGTextElement | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
   const wordmarkWrapRef = useRef<HTMLDivElement | null>(null);
+  const leftSwashWrapRef = useRef<SVGGElement | null>(null);
+  const rightSwashWrapRef = useRef<SVGGElement | null>(null);
   const captionWrapRef = useRef<HTMLDivElement | null>(null);
   const replayBtnRef = useRef<HTMLDivElement | null>(null);
   const isId = locale === 'id';
@@ -49,26 +51,34 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const progress = Math.max(0, Math.min(1, scrollY / height));
 
-      // Signature gently shrinks, drifts slightly upward, and fades out
+      // True depth parallax: cover moves DOWNWARD slower than scroll so #profil slides up OVER it
       if (wordmarkWrapRef.current) {
-        const scale = 1 - progress * 0.14;
-        const translateY = -progress * 64;
-        const fade = Math.max(0, Math.min(1, 1 - (progress - 0.08) / 0.72));
+        const scale = 1 - progress * 0.2;
+        const translateY = progress * Math.min(240, height * 0.28);
+        const fade = Math.max(0, Math.min(1, 1 - Math.pow(progress, 1.35) * 1.12));
         wordmarkWrapRef.current.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
         wordmarkWrapRef.current.style.opacity = fade.toFixed(3);
       }
 
-      // Bottom name & CTA recede slightly faster for clean cinematic handoff
+      // Wavy left & right swashes softly part outward as you enter the portfolio
+      if (leftSwashWrapRef.current) {
+        leftSwashWrapRef.current.style.transform = `translate3d(${(-progress * 52).toFixed(2)}px, 0, 0)`;
+      }
+      if (rightSwashWrapRef.current) {
+        rightSwashWrapRef.current.style.transform = `translate3d(${(progress * 52).toFixed(2)}px, 0, 0)`;
+      }
+
+      // Bottom name & CTA sink gently and fade ahead of the oncoming #profil sheet
       if (captionWrapRef.current) {
-        const captionFade = Math.max(0, Math.min(1, 1 - progress / 0.45));
-        const captionY = progress * 24;
+        const captionFade = Math.max(0, Math.min(1, 1 - progress / 0.42));
+        const captionY = progress * 110;
         captionWrapRef.current.style.transform = `translate3d(0, ${captionY.toFixed(2)}px, 0)`;
         captionWrapRef.current.style.opacity = captionFade.toFixed(3);
       }
 
       // Subtle fade on replay button once user leaves top cover
       if (replayBtnRef.current) {
-        const btnFade = Math.max(0, Math.min(1, 1 - progress / 0.3));
+        const btnFade = Math.max(0, Math.min(1, 1 - progress / 0.28));
         replayBtnRef.current.style.opacity = btnFade.toFixed(3);
         replayBtnRef.current.style.pointerEvents = btnFade < 0.1 ? 'none' : 'auto';
       }
@@ -157,7 +167,6 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
         <button
           type="button"
           onClick={() => setReplayKey((k) => k + 1)}
-          data-cursor-label={isId ? 'Ulang' : 'Replay'}
           className="sig-fade-in inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#666666] transition-colors hover:bg-[#F3F3F3] hover:text-[#0C0407] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407]"
           aria-label={isId ? 'Putar ulang animasi tanda tangan' : 'Replay signature animation'}
         >
@@ -181,15 +190,17 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
           className="block h-auto w-full overflow-visible"
         >
           {/* Left Wavy Brush Swash */}
-          <path
-            d={leftSwashPath}
-            stroke="#0C0407"
-            strokeWidth="4.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength={100}
-            className="sig-swash-left"
-          />
+          <g ref={leftSwashWrapRef} style={{ willChange: 'transform' }}>
+            <path
+              d={leftSwashPath}
+              stroke="#0C0407"
+              strokeWidth="4.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={100}
+              className="sig-swash-left"
+            />
+          </g>
 
           {/* Center Modern Brush Calligraphy Wordmark */}
           <text
@@ -210,15 +221,17 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
           </text>
 
           {/* Right Wavy Brush Swash */}
-          <path
-            d={rightSwashPath}
-            stroke="#0C0407"
-            strokeWidth="4.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength={100}
-            className="sig-swash-right"
-          />
+          <g ref={rightSwashWrapRef} style={{ willChange: 'transform' }}>
+            <path
+              d={rightSwashPath}
+              stroke="#0C0407"
+              strokeWidth="4.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={100}
+              className="sig-swash-right"
+            />
+          </g>
         </svg>
         </div>
       </div>
@@ -235,7 +248,6 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
           <button
             type="button"
             onClick={onEnter}
-            data-cursor-label={isId ? 'Masuk' : 'Enter'}
             className="btn-anim btn-anim-light group inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407]"
           >
             <span className="btn-roll">

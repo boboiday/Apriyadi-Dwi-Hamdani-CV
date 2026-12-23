@@ -34,10 +34,13 @@ function pickRandomDigit(prev: number): number {
 const RandomRollDigit: React.FC<{
   target: number;
   isLocked: boolean;
+  isVisible: boolean;
   index: number;
-}> = ({ target, isLocked, index }) => {
-  const [randomDigit, setRandomDigit] = useState<number>(() => ((index * 3) % 9) + 1);
-  const [tick, setTick] = useState(0);
+}> = ({ target, isLocked, isVisible, index }) => {
+  const [rollState, setRollState] = useState<{ digit: number; tick: number }>(() => ({
+    digit: ((index * 3) % 9) + 1,
+    tick: 0,
+  }));
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -49,16 +52,37 @@ const RandomRollDigit: React.FC<{
   }, []);
 
   useEffect(() => {
-    if (reducedMotion || isLocked) return;
+    if (reducedMotion || isLocked || !isVisible) return;
 
-    const intervalMs = 460 + index * 55;
-    const timer = window.setInterval(() => {
-      setRandomDigit((prev) => pickRandomDigit(prev));
-      setTick((t) => t + 1);
-    }, intervalMs);
+    let timer = 0;
+    const start = () => {
+      if (timer || document.hidden) return;
+      const intervalMs = 460 + index * 55;
+      timer = window.setInterval(() => {
+        setRollState((prev) => ({
+          digit: pickRandomDigit(prev.digit),
+          tick: prev.tick + 1,
+        }));
+      }, intervalMs);
+    };
+    const stop = () => {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = 0;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
 
-    return () => window.clearInterval(timer);
-  }, [isLocked, index, reducedMotion]);
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [isLocked, isVisible, index, reducedMotion]);
 
   if (reducedMotion || isLocked) {
     return (
@@ -77,13 +101,13 @@ const RandomRollDigit: React.FC<{
       aria-hidden="true"
     >
       <span
-        key={tick}
+        key={rollState.tick}
         className="inline-block leading-none"
         style={{
           animation: 'metricDigitRoll 280ms cubic-bezier(0.22, 1, 0.36, 1) both',
         }}
       >
-        {randomDigit}
+        {rollState.digit}
       </span>
     </span>
   );
@@ -93,10 +117,10 @@ const MetricCard: React.FC<{
   metric: CVMetric;
   index: number;
   locale: Locale;
-  cursorLabel: string;
+  isVisible: boolean;
   actionHint: string;
   onClick: () => void;
-}> = ({ metric, index, locale, cursorLabel, actionHint, onClick }) => {
+}> = ({ metric, index, locale, isVisible, actionHint, onClick }) => {
   const cardRef = useRef<HTMLButtonElement | null>(null);
   const localizedValue = metric.value[locale];
   const parsed = parseMetricValue(localizedValue);
@@ -137,7 +161,6 @@ const MetricCard: React.FC<{
       ref={cardRef}
       type="button"
       data-spotlight
-      data-cursor-label={cursorLabel}
       onClick={onClick}
       onMouseEnter={lock}
       onPointerEnter={lock}
@@ -171,7 +194,12 @@ const MetricCard: React.FC<{
       <div className="min-w-0 font-sans text-[clamp(1rem,4.6vw,2.25rem)] font-semibold leading-tight tracking-tight text-[#0C0407] tabular-nums break-words transition-colors duration-250 group-hover:text-white print:text-lg print:text-[#0C0407]">
         {parsed && parsed.num >= 1 && parsed.num <= 9 ? (
           <span className="inline-flex items-center">
-            <RandomRollDigit target={parsed.num} isLocked={isLocked} index={index} />
+            <RandomRollDigit
+              target={parsed.num}
+              isLocked={isLocked}
+              isVisible={isVisible}
+              index={index}
+            />
             <span className="hidden print:inline">{parsed.num}</span>
             {parsed.hasPlus && <span>+</span>}
             <span className="whitespace-pre">{parsed.suffix}</span>
@@ -201,36 +229,39 @@ export const InteractiveMetrics: React.FC<InteractiveMetricsProps> = ({
   onMetricClick,
 }) => {
   const isId = locale === 'id';
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
 
-  const meta = [
-    {
-      cursor: isId ? 'Semua' : 'All',
-      hint: isId ? 'Lihat semua' : 'View all',
-    },
-    {
-      cursor: isId ? 'Cabang' : 'Branches',
-      hint: isId ? 'Lihat cabang' : 'See branches',
-    },
-    {
-      cursor: isId ? 'Wilayah' : 'Regions',
-      hint: isId ? 'Lihat site' : 'See sites',
-    },
-    {
-      cursor: isId ? 'Sertifikat' : 'Certs',
-      hint: isId ? 'Lihat bukti' : 'View certs',
-    },
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { rootMargin: '120px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const hints = [
+    isId ? 'Lihat semua' : 'View all',
+    isId ? 'Lihat cabang' : 'See branches',
+    isId ? 'Lihat site' : 'See sites',
+    isId ? 'Lihat bukti' : 'View certs',
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 print:gap-3">
+    <div ref={gridRef} className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 print:gap-3">
       {metrics.map((metric, idx) => (
         <MetricCard
           key={`${metric.value.en}-${idx}`}
           metric={metric}
           index={idx}
           locale={locale}
-          cursorLabel={meta[idx]?.cursor ?? (isId ? 'Lihat' : 'View')}
-          actionHint={meta[idx]?.hint ?? (isId ? 'Lihat detail' : 'View details')}
+          isVisible={isVisible}
+          actionHint={hints[idx] ?? (isId ? 'Lihat detail' : 'View details')}
           onClick={() => onMetricClick(idx)}
         />
       ))}

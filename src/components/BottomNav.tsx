@@ -188,7 +188,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   setMenuOpen(false);
                   onPrint();
                 }}
-                data-cursor-label="PDF"
                 className="btn-anim btn-anim-inverse group inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold"
               >
                 <Printer className="h-3.5 w-3.5 transition-transform duration-300 group-hover:scale-110" />

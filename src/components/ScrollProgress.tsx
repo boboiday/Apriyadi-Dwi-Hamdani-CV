@@ -2,39 +2,53 @@ import React, { useEffect, useRef } from 'react';
 
 /**
  * Ultra-subtle 2px reading progress hairline fixed at the very top edge.
- * Animated strictly via compositor `transform: scaleX(...)`.
+ * Caches maxScroll on resize/layout changes to avoid reading scrollHeight every frame.
  */
 export const ScrollProgress: React.FC = () => {
   const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let rafId = 0;
+    let maxScroll = 1;
 
-    const update = () => {
-      const el = barRef.current;
-      if (!el) return;
-      const scrollTop = window.scrollY;
-      const maxScroll = Math.max(
+    const recalcBounds = () => {
+      maxScroll = Math.max(
         1,
         document.documentElement.scrollHeight - window.innerHeight
       );
-      const progress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+    };
+
+    const update = () => {
+      rafId = 0;
+      const el = barRef.current;
+      if (!el) return;
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       el.style.transform = `scaleX(${progress.toFixed(4)})`;
     };
 
     const onScroll = () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) return;
       rafId = window.requestAnimationFrame(update);
     };
 
+    const onResize = () => {
+      recalcBounds();
+      onScroll();
+    };
+
+    const resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(document.documentElement);
+
+    recalcBounds();
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 

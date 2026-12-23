@@ -116,17 +116,27 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
 }) => {
   const isId = locale === 'id';
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [drawProgress, setDrawProgress] = useState(0);
+  const desktopLineRef = useRef<HTMLDivElement | null>(null);
+  const mobileLineRef = useRef<HTMLDivElement | null>(null);
+  const [reachedCount, setReachedCount] = useState(0);
   const [activeIndex, setActiveIndex] = useState(MILESTONES.length - 1);
+
+  const thresholdSteps = useMemo(
+    () => MILESTONES.map((_, idx) => idx / Math.max(1, MILESTONES.length - 1)),
+    []
+  );
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
-      setDrawProgress(1);
+      if (desktopLineRef.current) desktopLineRef.current.style.transform = 'scaleX(1)';
+      if (mobileLineRef.current) mobileLineRef.current.style.transform = 'scaleY(1)';
+      setReachedCount(MILESTONES.length);
       return;
     }
 
     let rafId = 0;
+    let lastReached = -1;
 
     const updateProgress = () => {
       rafId = 0;
@@ -135,13 +145,28 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
 
       const rect = el.getBoundingClientRect();
       const viewportH = window.innerHeight || 800;
-      // Line begins drawing as the section enters the lower 85% of the viewport
-      // and reaches 100% once it settles near the upper 32% of the viewport.
       const start = viewportH * 0.85;
       const end = viewportH * 0.32;
       const raw = (start - rect.top) / Math.max(1, start - end);
       const clamped = Math.max(0, Math.min(1, raw));
-      setDrawProgress(clamped);
+
+      // Update line transform directly without triggering React re-renders
+      if (desktopLineRef.current) {
+        desktopLineRef.current.style.transform = `scaleX(${clamped.toFixed(4)})`;
+      }
+      if (mobileLineRef.current) {
+        mobileLineRef.current.style.transform = `scaleY(${clamped.toFixed(4)})`;
+      }
+
+      // Only trigger state update when an actual milestone dot threshold is crossed
+      let reached = 0;
+      for (let i = 0; i < thresholdSteps.length; i++) {
+        if (clamped >= thresholdSteps[i] - 0.05) reached = i + 1;
+      }
+      if (reached !== lastReached) {
+        lastReached = reached;
+        setReachedCount(reached);
+      }
     };
 
     const schedule = () => {
@@ -158,14 +183,9 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, []);
+  }, [thresholdSteps]);
 
   const activeMilestone = MILESTONES[activeIndex] ?? MILESTONES[MILESTONES.length - 1];
-
-  const thresholdSteps = useMemo(
-    () => MILESTONES.map((_, idx) => idx / Math.max(1, MILESTONES.length - 1)),
-    []
-  );
 
   return (
     <div
@@ -196,19 +216,18 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
           aria-hidden="true"
           className="absolute top-[11px] right-0 left-0 h-[1.5px] bg-[#E5E5E5]"
         />
-        {/* Active Scroll-Drawn Line (compositor-only scaleX) */}
+        {/* Active Scroll-Drawn Line (compositor-only scaleX via ref) */}
         <div
+          ref={desktopLineRef}
           aria-hidden="true"
           className="absolute top-[11px] right-0 left-0 h-[1.5px] origin-left bg-[#0C0407] will-change-transform"
-          style={{
-            transform: `scaleX(${drawProgress})`,
-          }}
+          style={{ transform: 'scaleX(0)' }}
         />
 
         <div className="relative grid grid-cols-6 gap-4">
           {MILESTONES.map((milestone, idx) => {
             const isActive = idx === activeIndex;
-            const isReached = drawProgress >= thresholdSteps[idx] - 0.04;
+            const isReached = idx < reachedCount;
 
             return (
               <button
@@ -268,17 +287,16 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
           className="absolute top-2 bottom-2 left-[11px] w-[1.5px] bg-[#E5E5E5]"
         />
         <div
+          ref={mobileLineRef}
           aria-hidden="true"
           className="absolute top-2 bottom-2 left-[11px] w-[1.5px] origin-top bg-[#0C0407] will-change-transform"
-          style={{
-            transform: `scaleY(${drawProgress})`,
-          }}
+          style={{ transform: 'scaleY(0)' }}
         />
 
         <div className="space-y-4">
           {MILESTONES.map((milestone, idx) => {
             const isActive = idx === activeIndex;
-            const isReached = drawProgress >= thresholdSteps[idx] - 0.08;
+            const isReached = idx < reachedCount;
 
             return (
               <button

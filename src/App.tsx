@@ -22,6 +22,9 @@ import { InteractiveMetrics } from './components/InteractiveMetrics';
 import { CareerTimeline } from './components/CareerTimeline';
 import { IntroSignature } from './components/IntroSignature';
 import { ATSResume } from './components/ATSResume';
+import { MarqueeRibbon } from './components/MarqueeRibbon';
+import { useScrollParallax } from './hooks/useScrollParallax';
+import { useSmoothScroll } from './hooks/useSmoothScroll';
 
 const LOCALE_KEY = 'apriyadi_dwi_hamdani_locale_v2';
 
@@ -125,6 +128,8 @@ export default function App() {
   }, []);
 
   const isId = locale === 'id';
+  useScrollParallax(`${locale}-${trackFilter}`);
+  const lenisRef = useSmoothScroll(Boolean(selectedCert));
 
   const handlePrint = () => {
     window.print();
@@ -181,7 +186,7 @@ export default function App() {
   const linkedinHandle = cv.linkedinUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white text-[#0C0407]">
+    <div className="min-h-screen overflow-x-clip bg-white text-[#0C0407]">
       <ScrollProgress />
 
       {/* Dedicated Print-Only ATS-Friendly Resume */}
@@ -192,25 +197,34 @@ export default function App() {
         <IntroSignature
           locale={locale}
           onEnter={() => {
-            document.getElementById('profil')?.scrollIntoView({
-              behavior: 'smooth',
-              block: 'start',
-            });
+            const target = document.getElementById('profil');
+            if (!target) return;
+            if (lenisRef.current) {
+              lenisRef.current.scrollTo(target, { offset: -8, duration: 1.2 });
+            } else {
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
           }}
         />
 
-        {/* SECTION 1: EASTON-STYLE HERO CENTERPIECE (#profil) */}
+        {/* SECTION 1: EASTON-STYLE HERO CENTERPIECE (#profil) — glides up OVER receding intro cover */}
         <section
           id="profil"
-          className="relative scroll-mt-24 bg-[linear-gradient(180deg,#FFFFFF_0%,#F9F9F9_100%)] pt-10 pb-14 sm:pt-16 sm:pb-20 print:bg-white print:pt-0 print:pb-4"
+          className="relative z-10 scroll-mt-24 bg-[linear-gradient(180deg,#FFFFFF_0%,#F9F9F9_100%)] pt-10 pb-14 shadow-[0_-24px_60px_rgba(12,4,7,0.045)] sm:pt-16 sm:pb-20 print:bg-white print:pt-0 print:pb-4 print:shadow-none"
         >
-          <InteractiveHoverGrid cellSize={56} />
+          <div
+            data-parallax-y="-44"
+            className="pointer-events-none absolute inset-0 overflow-hidden will-change-transform"
+          >
+            <InteractiveHoverGrid cellSize={56} />
+          </div>
           <div
             ref={heroContentRef}
             className="relative z-10 mx-auto max-w-6xl px-4 will-change-transform sm:px-6 print:px-0"
           >
             {/* Top Language Switcher + Centered Display Headline */}
-            <div className="mx-auto max-w-4xl text-center print:hidden reveal-up">
+            <div data-parallax-y="18" className="will-change-transform print:hidden">
+              <div className="mx-auto max-w-4xl text-center reveal-up">
               <div className="mb-5 flex justify-center">
                 <div
                   className="inline-flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-[#F3F3F3] p-1"
@@ -256,12 +270,14 @@ export default function App() {
                   </>
                 )}
               </h1>
+              </div>
             </div>
 
             {/* Middle 3-Column Balanced Grid: Left Contacts/LinkedIn, Center Portrait, Right Bio */}
             <div className="mt-10 grid grid-cols-1 items-center gap-8 lg:mt-14 lg:grid-cols-12 lg:gap-10 print:hidden">
               {/* Left Column: Email, Phone, LinkedIn */}
-              <div className="order-2 w-full lg:order-1 lg:col-span-4 reveal-up reveal-delay-1">
+              <div data-parallax-y="32" className="order-2 w-full will-change-transform lg:order-1 lg:col-span-4">
+                <div className="reveal-up reveal-delay-1">
                 <div className="text-xs font-semibold uppercase tracking-widest text-[#666666]">
                   {isId ? 'Profil & Kontak' : 'Profile & Contact'}
                 </div>
@@ -339,7 +355,6 @@ export default function App() {
                         href={cv.linkedinUrl}
                         target="_blank"
                         rel="noreferrer"
-                        data-cursor-label="LinkedIn"
                         className="inline-flex min-w-0 items-center gap-2 font-medium text-[#0C0407] transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-x-1 hover:text-[#1E3A8A] hover:underline underline-offset-4"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#666666]" />
@@ -349,21 +364,24 @@ export default function App() {
                     </div>
                   </div>
                 </SlidingList>
+                </div>
               </div>
 
-              {/* Center Column: Clean Elevated Portrait */}
-              <div className="order-1 flex flex-col items-center lg:order-2 lg:col-span-4 reveal-up reveal-delay-2">
+              {/* Center Column: Clean Elevated Portrait (counter-parallax + image glide inside frame) */}
+              <div data-parallax-y="-26" className="order-1 will-change-transform lg:order-2 lg:col-span-4">
+                <div className="flex flex-col items-center reveal-up reveal-delay-2">
                 <div
-                  data-cursor-label={cv.fullName.split(' ')[0]}
                   className="group/portrait aspect-[3/4] w-full max-w-[280px] overflow-hidden rounded-2xl border border-[#E5E5E5] bg-[#0F3460] shadow-[0_8px_30px_rgba(12,4,7,0.06)] transition-shadow duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-[0_18px_45px_rgba(12,4,7,0.12)]"
                 >
                   {!portraitError && cv.portraitUrl ? (
                     <img
                       src={cv.portraitUrl}
                       alt={cv.fullName}
+                      data-parallax-img="9"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => setPortraitError(true)}
-                      className="h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/portrait:scale-[1.03]"
+                      className="h-full w-full object-cover object-top will-change-transform transition-transform duration-300 ease-out"
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center bg-[#F3F3F3] p-6 text-center">
@@ -386,11 +404,12 @@ export default function App() {
                       : 'Multi-Branch Operations · East Java & Kalimantan'}
                   </p>
                 </div>
+                </div>
               </div>
 
               {/* Right Column: Positioning Paragraph */}
-              <div className="order-3 lg:col-span-4 reveal-up reveal-delay-3">
-                <p className="text-[15px] leading-[1.75] text-[#4C4C4C]">
+              <div data-parallax-y="44" className="order-3 will-change-transform lg:col-span-4">
+                <p className="text-[15px] leading-[1.75] text-[#4C4C4C] reveal-up reveal-delay-3">
                   {isId
                     ? 'Memastikan kesiapan cabang dealer, infrastruktur fasilitas, perizinan usaha, serta koordinasi vendor dan administrasi HR berjalan tertib tanpa hambatan.'
                     : 'Ensuring dealer branch readiness, facility infrastructure, business licensing, vendor coordination, and HR workflows run seamlessly every day.'}
@@ -399,19 +418,46 @@ export default function App() {
             </div>
 
             {/* Bottom Centered Lead Bio */}
-            <div className="mx-auto mt-12 max-w-3xl text-center print:mt-0 print:max-w-none print:text-left reveal-up reveal-delay-3">
-              <p className="text-[15px] leading-[1.8] text-[#4C4C4C] sm:text-base print:text-sm print:text-neutral-800">
+            <div data-parallax-y="20" className="mx-auto mt-12 max-w-3xl text-center will-change-transform print:mt-0 print:max-w-none print:text-left">
+              <p className="text-[15px] leading-[1.8] text-[#4C4C4C] sm:text-base print:text-sm print:text-neutral-800 reveal-up reveal-delay-3">
                 {cv.summary[locale]}
               </p>
             </div>
           </div>
         </section>
 
+        {/* Subtle Editorial Marquee Divider */}
+        <MarqueeRibbon
+          tone="light"
+          durationSec={38}
+          items={
+            isId
+              ? [
+                  'General Affairs',
+                  'Operasional Multi-Cabang',
+                  'Infrastruktur Fasilitas',
+                  'Perizinan & NIB',
+                  'Negosiasi Vendor',
+                  'Manajemen Aset & Armada',
+                  'Rekrutmen & Onboarding',
+                ]
+              : [
+                  'General Affairs',
+                  'Multi-Branch Operations',
+                  'Facility Infrastructure',
+                  'NIB & Business Licensing',
+                  'Vendor Negotiation',
+                  'Asset & Fleet Control',
+                  'Recruitment & Onboarding',
+                ]
+          }
+        />
+
         {/* SECTION 2: METRICS & PROFESSIONAL EXPERIENCE (#pengalaman) */}
-        <section id="pengalaman" className="scroll-mt-24 border-t border-[#E5E5E5] py-14 sm:py-20 print:border-0 print:py-4">
+        <section id="pengalaman" className="relative z-10 scroll-mt-24 bg-white py-14 sm:py-20 print:border-0 print:py-4">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 print:px-0">
             <div className="flex flex-col justify-between gap-4 pb-8 sm:flex-row sm:items-end print:pb-2">
-              <div>
+              <div data-parallax-y="22" className="will-change-transform">
                 <div className="mb-2 font-mono text-xs font-medium text-[#666666] tabular-nums print:hidden">
                   01 · {isId ? 'Karier' : 'Experience'}
                 </div>
@@ -419,7 +465,7 @@ export default function App() {
                   {isId ? 'Rekam Jejak & Karier' : 'Track Record & Career'}
                 </h2>
               </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#4C4C4C] print:hidden">
+              <p data-parallax-y="34" className="max-w-md text-sm leading-relaxed text-[#4C4C4C] will-change-transform print:hidden">
                 {isId
                   ? 'Kepercayaan dibangun melalui konsistensi eksekusi operasional cabang, kepatuhan regulasi, dan layanan karyawan.'
                   : 'Trust earned through steady execution across dealer launches, regulatory administration, and day-to-day branch reliability.'}
@@ -427,11 +473,13 @@ export default function App() {
             </div>
 
             {/* 4 Interactive Animated KPI Metric Blocks (mobile overflow-safe) */}
-            <InteractiveMetrics
-              metrics={cv.metrics}
-              locale={locale}
-              onMetricClick={handleMetricClick}
-            />
+            <div data-parallax-y="-14" className="will-change-transform">
+              <InteractiveMetrics
+                metrics={cv.metrics}
+                locale={locale}
+                onMetricClick={handleMetricClick}
+              />
+            </div>
 
             {/* Interactive Scroll-Drawn Career Journey Timeline (2019–Present) */}
             <CareerTimeline
@@ -491,11 +539,15 @@ export default function App() {
               highlightClassName="rounded-2xl border border-[#0C0407]/15 bg-[#F9F9F9]"
             >
               <div className="space-y-4 print:space-y-0 print:divide-y print:divide-neutral-200">
-                {filteredExperiences.map((exp) => {
+                {filteredExperiences.map((exp, idx) => {
                   const isHighlighted = highlightedExpId === exp.id;
                   return (
-                  <article
+                  <div
                     key={exp.id}
+                    data-scroll-reveal
+                    style={{ transitionDelay: `${Math.min(idx * 55, 220)}ms` }}
+                  >
+                  <article
                     id={`exp-card-${exp.id}`}
                     data-sliding-item
                     data-spotlight
@@ -541,6 +593,7 @@ export default function App() {
                       </ul>
                     </div>
                   </article>
+                  </div>
                   );
                 })}
               </div>
@@ -548,13 +601,39 @@ export default function App() {
           </div>
         </section>
 
-        {/* SECTION 6: EDUCATION, LANGUAGES & CERTIFICATIONS ACCORDION (#kredensial — Easton FAQ style) */}
+        {/* Secondary Reverse Editorial Marquee Divider */}
+        <MarqueeRibbon
+          tone="muted"
+          direction="right"
+          durationSec={42}
+          items={
+            isId
+              ? [
+                  'Indomobil Group',
+                  'AION Sidoarjo',
+                  'Surabaya Multi-Branch',
+                  'Jawa Timur & Kalimantan',
+                  '7+ Tahun Pengalaman',
+                  '4 Sertifikasi HR Kelas.com',
+                ]
+              : [
+                  'Indomobil Group',
+                  'AION Sidoarjo',
+                  'Surabaya Multi-Branch',
+                  'East Java & Kalimantan',
+                  '7+ Years Track Record',
+                  '4 Kelas.com HR Certifications',
+                ]
+          }
+        />
+
+        {/* SECTION 6: EDUCATION, LANGUAGES & CERTIFICATIONS ACCORDION (#kredensial — Sticky Editorial Split) */}
         <section
           id="kredensial"
-          className="scroll-mt-24 border-t border-[#E5E5E5] bg-[#F9F9F9] py-14 sm:py-20 print:border-0 print:bg-white print:py-4"
+          className="relative z-10 scroll-mt-24 bg-[#F9F9F9] py-14 sm:py-20 print:border-0 print:bg-white print:py-4"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 print:px-0">
-            <div className="flex flex-col justify-between gap-4 pb-8 sm:flex-row sm:items-end print:border-b print:border-neutral-900 print:pb-2">
+            <div data-parallax-y="22" className="flex flex-col justify-between gap-4 pb-8 will-change-transform sm:flex-row sm:items-end print:border-b print:border-neutral-900 print:pb-2">
               <div>
                 <div className="mb-2 font-mono text-xs font-medium text-[#666666] tabular-nums print:hidden">
                   02 · {isId ? 'Kredensial' : 'Credentials'}
@@ -566,8 +645,8 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 print:gap-5">
-              {/* Left Column: Education & Languages */}
-              <div className="space-y-5 lg:col-span-5">
+              {/* Left Column: Education & Languages — smoothly pinned on desktop while scrolling certifications */}
+              <div className="space-y-5 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
                 <div className="rounded-2xl border border-[#E5E5E5] bg-white p-6 print:rounded-none print:border-0 print:p-0">
                   <h3 className="text-xs font-semibold uppercase tracking-widest text-[#666666]">
                     {isId ? 'Pendidikan Tinggi' : 'Education'}
@@ -700,7 +779,6 @@ export default function App() {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedCert(cert)}
-                                  data-cursor-label={isId ? 'Lihat' : 'View'}
                                   className="group relative aspect-[1.414/1] w-44 shrink-0 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white text-left transition-colors hover:border-[#0C0407] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407]"
                                   aria-label={
                                     isId
@@ -711,6 +789,8 @@ export default function App() {
                                   <img
                                     src={cert.imageUrl}
                                     alt={cert.title}
+                                    loading="lazy"
+                                    decoding="async"
                                     referrerPolicy="no-referrer"
                                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                                   />
@@ -823,6 +903,7 @@ export default function App() {
                   <img
                     src={selectedCert.imageUrl}
                     alt={selectedCert.title}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="mx-auto max-h-[60vh] w-auto object-contain"
                   />
