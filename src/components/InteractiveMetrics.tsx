@@ -174,7 +174,7 @@ const MetricCard: React.FC<{
             <RandomRollDigit target={parsed.num} isLocked={isLocked} index={index} />
             <span className="hidden print:inline">{parsed.num}</span>
             {parsed.hasPlus && <span>+</span>}
-            <span>{parsed.suffix}</span>
+            <span className="whitespace-pre">{parsed.suffix}</span>
           </span>
         ) : (
           localizedValue

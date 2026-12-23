@@ -21,6 +21,7 @@ import { BottomNav } from './components/BottomNav';
 import { ScrollProgress } from './components/ScrollProgress';
 import { InteractiveMetrics } from './components/InteractiveMetrics';
 import { IntroSignature } from './components/IntroSignature';
+import { ATSResume } from './components/ATSResume';
 
 const LOCALE_KEY = 'apriyadi_dwi_hamdani_locale_v2';
 
@@ -126,7 +127,10 @@ export default function App() {
       <ScrollProgress />
       <CustomCursor />
 
-      <main className="pb-24 sm:pb-28 print:max-w-none print:px-0 print:py-0">
+      {/* Dedicated Print-Only ATS-Friendly Resume */}
+      <ATSResume cv={cv} locale={locale} />
+
+      <main className="pb-24 sm:pb-28 print:hidden">
         {/* Full-page Handwritten HMDN Opening Cover */}
         <IntroSignature
           locale={locale}
@@ -137,31 +141,6 @@ export default function App() {
             });
           }}
         />
-
-        {/* Print-only executive CV header */}
-        <section className="hidden print:block border-b-2 border-neutral-900 pb-4 mb-5">
-          <div className="flex items-start justify-between gap-6">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-neutral-950">
-                {cv.fullName}
-              </h1>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#1E3A8A]">
-                {cv.headline[locale]}
-              </p>
-              <p className="mt-2 font-mono text-[10pt] text-neutral-700 tabular-nums">
-                {cv.location} · {cv.phone} · {cv.email} · {linkedinHandle}
-              </p>
-            </div>
-            {!portraitError && cv.portraitUrl && (
-              <img
-                src={cv.portraitUrl}
-                alt={cv.fullName}
-                referrerPolicy="no-referrer"
-                className="h-20 w-16 shrink-0 rounded border border-neutral-300 object-cover object-top"
-              />
-            )}
-          </div>
-        </section>
 
         {/* SECTION 1: EASTON-STYLE HERO CENTERPIECE (#profil) */}
         <section
