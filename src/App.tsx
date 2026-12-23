@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -14,12 +14,12 @@ import {
 import { DEFAULT_CV_DATA } from './data/defaultCV';
 import { CertificationItem, ExperienceTrack, Locale } from './types/cv';
 import { CompanyLogo } from './components/CompanyLogo';
-import { CustomCursor } from './components/CustomCursor';
 import { InteractiveHoverGrid } from './components/InteractiveHoverGrid';
 import { SlidingList } from './components/SlidingList';
 import { BottomNav } from './components/BottomNav';
 import { ScrollProgress } from './components/ScrollProgress';
 import { InteractiveMetrics } from './components/InteractiveMetrics';
+import { CareerTimeline } from './components/CareerTimeline';
 import { IntroSignature } from './components/IntroSignature';
 import { ATSResume } from './components/ATSResume';
 
@@ -45,6 +45,7 @@ export default function App() {
   const [portraitError, setPortraitError] = useState(false);
   const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null);
   const [highlightedExpId, setHighlightedExpId] = useState<string | null>(null);
+  const heroContentRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     try {
@@ -65,6 +66,63 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedCert]);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    let rafId = 0;
+
+    const updateHeroEntrance = () => {
+      rafId = 0;
+      const el = heroContentRef.current;
+      const intro = document.getElementById('intro');
+      if (!el || !intro) return;
+
+      const introH = Math.max(1, intro.offsetHeight);
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      // Progress from 0 (at top of intro) to 1 (hero reaches viewport top)
+      const t = Math.max(0, Math.min(1, (scrollY - introH * 0.08) / (introH * 0.72)));
+      // Smooth cubic ease-out for calm, cinematic settling
+      const eased = 1 - Math.pow(1 - t, 3);
+
+      const translateY = (1 - eased) * 32;
+      const scale = 0.98 + eased * 0.02;
+      const opacity = 0.35 + eased * 0.65;
+
+      el.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      el.style.opacity = opacity.toFixed(3);
+    };
+
+    const schedule = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(updateHeroEntrance);
+    };
+
+    updateHeroEntrance();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+      const card = event.target.closest<HTMLElement>('[data-spotlight]');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`);
+      card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => window.removeEventListener('pointermove', handlePointerMove);
+  }, []);
 
   const isId = locale === 'id';
 
@@ -125,7 +183,6 @@ export default function App() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-[#0C0407]">
       <ScrollProgress />
-      <CustomCursor />
 
       {/* Dedicated Print-Only ATS-Friendly Resume */}
       <ATSResume cv={cv} locale={locale} />
@@ -148,7 +205,10 @@ export default function App() {
           className="relative scroll-mt-24 bg-[linear-gradient(180deg,#FFFFFF_0%,#F9F9F9_100%)] pt-10 pb-14 sm:pt-16 sm:pb-20 print:bg-white print:pt-0 print:pb-4"
         >
           <InteractiveHoverGrid cellSize={56} />
-          <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 print:px-0">
+          <div
+            ref={heroContentRef}
+            className="relative z-10 mx-auto max-w-6xl px-4 will-change-transform sm:px-6 print:px-0"
+          >
             {/* Top Language Switcher + Centered Display Headline */}
             <div className="mx-auto max-w-4xl text-center print:hidden reveal-up">
               <div className="mb-5 flex justify-center">
@@ -371,6 +431,12 @@ export default function App() {
               metrics={cv.metrics}
               locale={locale}
               onMetricClick={handleMetricClick}
+            />
+
+            {/* Interactive Scroll-Drawn Career Journey Timeline (2019–Present) */}
+            <CareerTimeline
+              locale={locale}
+              onSelectExperience={focusExperience}
             />
 
             {/* Experience Filter Bar */}

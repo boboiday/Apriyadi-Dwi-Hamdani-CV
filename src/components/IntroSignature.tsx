@@ -28,7 +28,67 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
   const [replayKey, setReplayKey] = useState(0);
   const [textWidth, setTextWidth] = useState(332);
   const textRef = useRef<SVGTextElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const wordmarkWrapRef = useRef<HTMLDivElement | null>(null);
+  const captionWrapRef = useRef<HTMLDivElement | null>(null);
+  const replayBtnRef = useRef<HTMLDivElement | null>(null);
   const isId = locale === 'id';
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    let rafId = 0;
+
+    const applyParallax = () => {
+      rafId = 0;
+      const section = sectionRef.current;
+      if (!section) return;
+
+      const height = Math.max(1, section.offsetHeight);
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const progress = Math.max(0, Math.min(1, scrollY / height));
+
+      // Signature gently shrinks, drifts slightly upward, and fades out
+      if (wordmarkWrapRef.current) {
+        const scale = 1 - progress * 0.14;
+        const translateY = -progress * 64;
+        const fade = Math.max(0, Math.min(1, 1 - (progress - 0.08) / 0.72));
+        wordmarkWrapRef.current.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        wordmarkWrapRef.current.style.opacity = fade.toFixed(3);
+      }
+
+      // Bottom name & CTA recede slightly faster for clean cinematic handoff
+      if (captionWrapRef.current) {
+        const captionFade = Math.max(0, Math.min(1, 1 - progress / 0.45));
+        const captionY = progress * 24;
+        captionWrapRef.current.style.transform = `translate3d(-50%, ${captionY.toFixed(2)}px, 0)`;
+        captionWrapRef.current.style.opacity = captionFade.toFixed(3);
+      }
+
+      // Subtle fade on replay button once user leaves top cover
+      if (replayBtnRef.current) {
+        const btnFade = Math.max(0, Math.min(1, 1 - progress / 0.3));
+        replayBtnRef.current.style.opacity = btnFade.toFixed(3);
+        replayBtnRef.current.style.pointerEvents = btnFade < 0.1 ? 'none' : 'auto';
+      }
+    };
+
+    const schedule = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(applyParallax);
+    };
+
+    applyParallax();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -84,24 +144,34 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
 
   return (
     <section
+      ref={sectionRef}
       id="intro"
       aria-label={isId ? 'Pembuka HMDN' : 'HMDN opening signature'}
       className="no-print relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-white px-4"
     >
-      {/* Subtle Replay Trigger */}
-      <button
-        type="button"
-        onClick={() => setReplayKey((k) => k + 1)}
-        data-cursor-label={isId ? 'Ulang' : 'Replay'}
-        className="sig-fade-in absolute top-5 right-5 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#666666] transition-colors hover:bg-[#F3F3F3] hover:text-[#0C0407] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407] sm:top-7 sm:right-7"
-        aria-label={isId ? 'Putar ulang animasi tanda tangan' : 'Replay signature animation'}
+      {/* Subtle Replay Trigger (outer wrapper handles scroll parallax independently of .sig-fade-in) */}
+      <div
+        ref={replayBtnRef}
+        className="absolute top-5 right-5 z-20 will-change-transform sm:top-7 sm:right-7"
       >
-        <RotateCcw className="h-3.5 w-3.5" />
-        <span>{isId ? 'Ulang' : 'Replay'}</span>
-      </button>
+        <button
+          type="button"
+          onClick={() => setReplayKey((k) => k + 1)}
+          data-cursor-label={isId ? 'Ulang' : 'Replay'}
+          className="sig-fade-in inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#666666] transition-colors hover:bg-[#F3F3F3] hover:text-[#0C0407] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407]"
+          aria-label={isId ? 'Putar ulang animasi tanda tangan' : 'Replay signature animation'}
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>{isId ? 'Ulang' : 'Replay'}</span>
+        </button>
+      </div>
 
       {/* Brush-Calligraphy HMDN Wordmark with Integrated Wavy Swashes */}
-      <div key={replayKey} className="w-full max-w-[980px]">
+      <div
+        ref={wordmarkWrapRef}
+        className="w-full max-w-[980px] origin-center will-change-transform"
+      >
+        <div key={replayKey} className="w-full">
         <svg
           viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
           fill="none"
@@ -150,25 +220,31 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
             className="sig-swash-right"
           />
         </svg>
+        </div>
       </div>
 
-      {/* Quiet Subtitle & Explore Action */}
-      <div className="sig-fade-in absolute bottom-24 left-1/2 flex -translate-x-1/2 flex-col items-center gap-3 sm:bottom-28">
-        <span className="font-mono text-[11px] tracking-[0.18em] uppercase text-[#666666] whitespace-nowrap">
-          Apriyadi Dwi Hamdani
-        </span>
-        <button
-          type="button"
-          onClick={onEnter}
-          data-cursor-label={isId ? 'Masuk' : 'Enter'}
-          className="btn-anim btn-anim-light group inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407]"
-        >
-          <span className="btn-roll">
-            <span>{isId ? 'Jelajahi Profil' : 'Explore Profile'}</span>
-            <span aria-hidden="true">{isId ? 'Jelajahi Profil' : 'Explore Profile'}</span>
+      {/* Quiet Subtitle & Explore Action (outer wrapper handles scroll parallax independently of .sig-fade-in) */}
+      <div
+        ref={captionWrapRef}
+        className="absolute bottom-24 left-1/2 -translate-x-1/2 will-change-transform sm:bottom-28"
+      >
+        <div className="sig-fade-in flex flex-col items-center gap-3">
+          <span className="font-mono text-[11px] tracking-[0.18em] uppercase text-[#666666] whitespace-nowrap">
+            Apriyadi Dwi Hamdani
           </span>
-          <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
-        </button>
+          <button
+            type="button"
+            onClick={onEnter}
+            data-cursor-label={isId ? 'Masuk' : 'Enter'}
+            className="btn-anim btn-anim-light group inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0C0407]"
+          >
+            <span className="btn-roll">
+              <span>{isId ? 'Jelajahi Profil' : 'Explore Profile'}</span>
+              <span aria-hidden="true">{isId ? 'Jelajahi Profil' : 'Explore Profile'}</span>
+            </span>
+            <ArrowDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-y-0.5" />
+          </button>
+        </div>
       </div>
     </section>
   );
