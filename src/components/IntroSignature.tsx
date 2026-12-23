@@ -62,7 +62,7 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
       if (captionWrapRef.current) {
         const captionFade = Math.max(0, Math.min(1, 1 - progress / 0.45));
         const captionY = progress * 24;
-        captionWrapRef.current.style.transform = `translate3d(-50%, ${captionY.toFixed(2)}px, 0)`;
+        captionWrapRef.current.style.transform = `translate3d(0, ${captionY.toFixed(2)}px, 0)`;
         captionWrapRef.current.style.opacity = captionFade.toFixed(3);
       }
 
@@ -226,9 +226,9 @@ export const IntroSignature: React.FC<IntroSignatureProps> = ({ locale, onEnter 
       {/* Quiet Subtitle & Explore Action (outer wrapper handles scroll parallax independently of .sig-fade-in) */}
       <div
         ref={captionWrapRef}
-        className="absolute bottom-24 left-1/2 -translate-x-1/2 will-change-transform sm:bottom-28"
+        className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center will-change-transform sm:bottom-28"
       >
-        <div className="sig-fade-in flex flex-col items-center gap-3">
+        <div className="sig-fade-in pointer-events-auto flex flex-col items-center gap-3">
           <span className="font-mono text-[11px] tracking-[0.18em] uppercase text-[#666666] whitespace-nowrap">
             Apriyadi Dwi Hamdani
           </span>
